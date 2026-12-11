@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.sumoward.meeting-hud",
+  "name": "Meeting HUD",
+  "version": "1.0.0",
+  "author": "Brian Ward",
+  "license": "MIT",
+  "description": "Cross-app meeting HUD with live call detection, mic/cam guard, auto-DND, and local transcription across Meet, Zoom, Slack, and Teams.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Meeting HUD",
+    "description": "Unified call bar with mic/cam guard, auto-DND, and local transcription.",
+    "category": "Productivity",
+    "aliases": [
+      "meeting",
+      "meetings",
+      "call",
+      "meet",
+      "zoom",
+      "teams",
+      "slack",
+      "huddle",
+      "hud"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "centerEnd",
+    "defaults": {
+      "autoDnd": true,
+      "showWhenIdle": false,
+      "micGuardEnabled": true,
+      "camGuardEnabled": true,
+      "warnHotMicOutsideMeeting": true,
+      "callEndGraceMs": 4000,
+      "pollIntervalMs": 5000,
+      "transcriptBackend": "auto",
+      "transcriptDir": "",
+      "whisperModel": "base.en",
+      "whisperModelPath": ""
+    },
+    "schema": [
+      {
+        "key": "autoDnd",
+        "type": "boolean",
+        "label": "Auto-enable Do Not Disturb during active calls",
+        "defaultValue": true
+      },
+      {
+        "key": "showWhenIdle",
+        "type": "boolean",
+        "label": "Keep widget visible in the bar when no meeting is active",
+        "defaultValue": false
+      },
+      {
+        "key": "micGuardEnabled",
+        "type": "boolean",
+        "label": "Show live microphone state and hot-mic warnings",
+        "defaultValue": true
+      },
+      {
+        "key": "camGuardEnabled",
+        "type": "boolean",
+        "label": "Show live camera state and active-camera warnings",
+        "defaultValue": true
+      },
+      {
+        "key": "warnHotMicOutsideMeeting",
+        "type": "boolean",
+        "label": "Warn when a browser or conferencing app captures mic/cam outside a detected call",
+        "defaultValue": true
+      },
+      {
+        "key": "callEndGraceMs",
+        "type": "number",
+        "label": "Grace period (ms) before ending a call and restoring DND",
+        "defaultValue": 4000
+      },
+      {
+        "key": "pollIntervalMs",
+        "type": "number",
+        "label": "Fallback probe interval (ms) while a call is active",
+        "defaultValue": 5000
+      },
+      {
+        "key": "transcriptBackend",
+        "type": "string",
+        "label": "Local transcription backend (auto, whisper-cpp, faster-whisper, whisper)",
+        "defaultValue": "auto"
+      },
+      {
+        "key": "transcriptDir",
+        "type": "string",
+        "label": "Directory for saved Markdown transcripts (blank defaults to ~/Documents/Meeting Notes)",
+        "defaultValue": ""
+      },
+      {
+        "key": "whisperModel",
+        "type": "string",
+        "label": "Whisper model name (e.g. tiny.en, base.en, small.en)",
+        "defaultValue": "base.en"
+      },
+      {
+        "key": "whisperModelPath",
+        "type": "string",
+        "label": "Optional explicit GGML model file path for whisper.cpp",
+        "defaultValue": ""
+      }
+    ]
+  }
+}
