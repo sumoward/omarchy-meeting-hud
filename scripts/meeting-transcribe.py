@@ -172,12 +172,41 @@ def find_faster_whisper_model(model_name: str, explicit_path: str = "") -> str |
     return None
 
 
+def find_openai_whisper_model(model_name: str, explicit_path: str = "") -> str | None:
+    if explicit_path and explicit_path.strip():
+        expanded = Path(os.path.expanduser(explicit_path.strip()))
+        if expanded.is_file() and expanded.suffix.lower() == ".pt":
+            return str(expanded)
+
+    name = (model_name or "base.en").strip() or "base.en"
+    direct = Path(os.path.expanduser(name))
+    if direct.is_file() and direct.suffix.lower() == ".pt":
+        return str(direct)
+
+    if "/" in name or "\\" in name or name in (".", "..") or ".." in name:
+        return None
+
+    filename = name if name.endswith(".pt") else f"{name}.pt"
+    xdg_cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(Path.home(), ".cache")
+    search_dirs = [
+        Path(os.path.expanduser(xdg_cache)) / "whisper",
+        Path.home() / ".local" / "share" / "whisper",
+        Path("/usr/share/whisper"),
+    ]
+    for directory in search_dirs:
+        candidate = directory / filename
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_path: str = "") -> dict[str, Any]:
     whisper_cpp_bin = find_whisper_cpp_binary()
     whisper_cpp_model = find_whisper_cpp_model(model_name, model_path)
     faster_whisper_ok = has_faster_whisper()
     faster_whisper_model = find_faster_whisper_model(model_name, model_path)
     openai_whisper_bin = shutil.which("whisper")
+    openai_whisper_model = find_openai_whisper_model(model_name, model_path)
 
     recorders = [cmd for cmd in ("pw-record", "parec", "ffmpeg") if shutil.which(cmd)]
 
@@ -186,7 +215,7 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
         available.append("whisper-cpp")
     if faster_whisper_ok and faster_whisper_model:
         available.append("faster-whisper")
-    if openai_whisper_bin:
+    if openai_whisper_bin and openai_whisper_model:
         available.append("whisper")
 
     selected = "none"
@@ -210,10 +239,15 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
                 f"whisper.cpp found ({whisper_cpp_bin}), but no GGML model was found for '{model_name}'. "
                 "Place ggml-base.en.bin in ~/.local/share/whisper.cpp/models/ or set whisperModelPath."
             )
+        elif openai_whisper_bin and not openai_whisper_model and pref in ("auto", "whisper"):
+            hint = (
+                f"whisper CLI found ({openai_whisper_bin}), but no local .pt checkpoint was found for '{model_name}'. "
+                f"Place {model_name}.pt in ~/.cache/whisper/ or set whisperModelPath to a local .pt file."
+            )
         else:
             hint = (
                 "No local transcription backend found. Install whisper.cpp (`pacman -S whisper.cpp`), "
-                "faster-whisper with a local model directory, or openai-whisper."
+                "faster-whisper with a local model directory, or openai-whisper with a local .pt checkpoint."
             )
 
     return {
@@ -222,6 +256,8 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
         "whisperCppBinary": whisper_cpp_bin or "",
         "whisperCppModel": whisper_cpp_model or "",
         "fasterWhisperModel": faster_whisper_model or "",
+        "openaiWhisperBinary": openai_whisper_bin or "",
+        "openaiWhisperModel": openai_whisper_model or "",
         "recorders": recorders,
         "selectedRecorder": recorders[0] if recorders else "",
         "canRecord": len(recorders) > 0,
@@ -549,12 +585,19 @@ def _run_transcription(
             return [], "faster-whisper", f"faster-whisper failed: {exc}"
 
     if selected == "whisper":
+        local_checkpoint = info.get("openaiWhisperModel", "")
+        if not local_checkpoint or not os.path.isfile(local_checkpoint):
+            return (
+                [],
+                "whisper",
+                f"Verified local OpenAI Whisper .pt checkpoint not found for '{model}'.",
+            )
         out_dir = wav_path.parent
         argv = [
-            "whisper",
+            info.get("openaiWhisperBinary") or "whisper",
             str(wav_path),
             "--model",
-            model or "base.en",
+            local_checkpoint,
             "--output_format",
             "srt",
             "--output_dir",

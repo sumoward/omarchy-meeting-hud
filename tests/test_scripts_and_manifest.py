@@ -297,6 +297,63 @@ class TestMeetingTranscribe(unittest.TestCase):
             self.assertEqual(init_args[0], str(model_dir))
             self.assertIs(init_kwargs.get("local_files_only"), True)
 
+    def test_openai_whisper_requires_local_checkpoint_and_passes_checkpoint_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xdg_cache = Path(tmp) / "cache"
+            wav_path = Path(tmp) / "sample.wav"
+            wav_path.write_bytes(b"\x00" * 2048)
+
+            with (
+                mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(xdg_cache)}),
+                mock.patch.object(transcribe_mod, "find_whisper_cpp_binary", return_value=None),
+                mock.patch.object(transcribe_mod, "find_whisper_cpp_model", return_value=None),
+                mock.patch.object(transcribe_mod, "has_faster_whisper", return_value=False),
+                mock.patch.object(
+                    transcribe_mod.shutil,
+                    "which",
+                    side_effect=lambda cmd: f"/usr/bin/{cmd}" if cmd in ("whisper", "pw-record") else None,
+                ),
+            ):
+                # Without a local .pt checkpoint, whisper CLI is not accepted.
+                missing = transcribe_mod.detect_backends("auto", "base.en", "")
+                self.assertEqual(missing["available"], [])
+                self.assertEqual(missing["selected"], "none")
+                self.assertFalse(missing["canTranscribe"])
+                self.assertIn(".pt", missing["hint"])
+
+                # With a local .pt checkpoint in XDG_CACHE_HOME/whisper, it is accepted
+                # and transcription passes the local checkpoint path (not a bare model name).
+                ckpt = xdg_cache / "whisper" / "base.en.pt"
+                ckpt.parent.mkdir(parents=True, exist_ok=True)
+                ckpt.write_bytes(b"pt-checkpoint")
+
+                found = transcribe_mod.detect_backends("auto", "base.en", "")
+                self.assertEqual(found["selected"], "whisper")
+                self.assertEqual(found["openaiWhisperModel"], str(ckpt))
+                self.assertTrue(found["canTranscribe"])
+
+                captured_argv: list[list[str]] = []
+
+                def fake_run(argv, **_kwargs):
+                    captured_argv.append(list(argv))
+                    wav_path.with_suffix(".srt").write_text(
+                        "1\n00:00:00,000 --> 00:00:02,000\nLocal checkpoint worked.\n",
+                        encoding="utf-8",
+                    )
+                    return types.SimpleNamespace(returncode=0, stderr="")
+
+                with mock.patch.object(transcribe_mod.subprocess, "run", side_effect=fake_run):
+                    segments, backend_used, warning = transcribe_mod._run_transcription(
+                        wav_path, "whisper", "base.en", ""
+                    )
+
+                self.assertEqual(backend_used, "whisper")
+                self.assertEqual(warning, "")
+                self.assertEqual(segments[0]["text"], "Local checkpoint worked.")
+                self.assertEqual(len(captured_argv), 1)
+                model_idx = captured_argv[0].index("--model") + 1
+                self.assertEqual(captured_argv[0][model_idx], str(ckpt))
+
 
 class TestManifestAndQmlContract(unittest.TestCase):
     def test_manifest_quattro_and_marketplace_schema(self):
