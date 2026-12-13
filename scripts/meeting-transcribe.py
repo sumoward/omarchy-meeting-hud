@@ -188,6 +188,12 @@ def _openai_whisper_cache_dir() -> Path:
     return Path.home() / ".cache" / "whisper"
 
 
+_OPENAI_WHISPER_ALIASES: dict[str, tuple[str, ...]] = {
+    "large": ("large-v3.pt", "large-v2.pt", "large-v1.pt", "large.pt"),
+    "turbo": ("large-v3-turbo.pt", "turbo.pt"),
+}
+
+
 def find_openai_whisper_model(model_name: str, explicit_path: str = "") -> str | None:
     if explicit_path:
         candidate = Path(explicit_path).expanduser()
@@ -202,16 +208,21 @@ def find_openai_whisper_model(model_name: str, explicit_path: str = "") -> str |
     if "/" in name or "\\" in name or ".." in name:
         return None
 
-    filename = name if name.lower().endswith(".pt") else f"{name}.pt"
+    lower_name = name.lower()
+    if lower_name in _OPENAI_WHISPER_ALIASES:
+        filenames = _OPENAI_WHISPER_ALIASES[lower_name]
+    else:
+        filenames = (name if lower_name.endswith(".pt") else f"{name}.pt",)
     search_dirs = [
         _openai_whisper_cache_dir(),
         Path.home() / ".local" / "share" / "whisper",
         Path("/usr/share/whisper"),
     ]
     for directory in search_dirs:
-        candidate = directory / filename
-        if _is_valid_openai_whisper_checkpoint(candidate):
-            return str(candidate)
+        for filename in filenames:
+            candidate = directory / filename
+            if _is_valid_openai_whisper_checkpoint(candidate):
+                return str(candidate)
     return None
 
 
