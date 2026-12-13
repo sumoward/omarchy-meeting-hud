@@ -8,9 +8,12 @@ import importlib.util
 import json
 import os
 import re
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -196,6 +199,103 @@ class TestMeetingTranscribe(unittest.TestCase):
             self.assertTrue(res1["ok"])
             self.assertTrue(Path(res1["notePath"]).is_file())
             self.assertNotEqual(res1["notePath"], res2["notePath"])
+
+    def _create_faster_whisper_model_dir(self, base: Path, *, include_tokenizer: bool = True) -> Path:
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "model.bin").write_bytes(b"weights")
+        (base / "config.json").write_text("{}", encoding="utf-8")
+        if include_tokenizer:
+            (base / "tokenizer.json").write_text("{}", encoding="utf-8")
+        return base
+
+    def test_find_faster_whisper_model_requires_model_and_tokenizer_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            incomplete = self._create_faster_whisper_model_dir(Path(tmp) / "incomplete", include_tokenizer=False)
+            self.assertIsNone(transcribe_mod.find_faster_whisper_model("base.en", str(incomplete)))
+
+            complete = self._create_faster_whisper_model_dir(Path(tmp) / "complete", include_tokenizer=True)
+            self.assertEqual(transcribe_mod.find_faster_whisper_model("base.en", str(complete)), str(complete))
+
+    def test_find_faster_whisper_model_from_hf_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hf_home = Path(tmp) / "hf"
+            repo_dir = hf_home / "hub" / "models--Systran--faster-whisper-base.en"
+            snap_dir = self._create_faster_whisper_model_dir(repo_dir / "snapshots" / "abc123")
+            (repo_dir / "refs").mkdir(parents=True, exist_ok=True)
+            (repo_dir / "refs" / "main").write_text("abc123\n", encoding="utf-8")
+
+            with mock.patch.dict(os.environ, {"HF_HOME": str(hf_home)}):
+                self.assertEqual(transcribe_mod.find_faster_whisper_model("base.en"), str(snap_dir))
+
+    def test_detect_backends_and_start_require_verified_local_faster_whisper_model(self):
+        with (
+            mock.patch.object(transcribe_mod, "find_whisper_cpp_binary", return_value=None),
+            mock.patch.object(transcribe_mod, "find_whisper_cpp_model", return_value=None),
+            mock.patch.object(transcribe_mod, "has_faster_whisper", return_value=True),
+            mock.patch.object(transcribe_mod, "find_faster_whisper_model", return_value=None),
+            mock.patch.object(transcribe_mod.shutil, "which", side_effect=lambda cmd: "/usr/bin/pw-record" if cmd == "pw-record" else None),
+        ):
+            info = transcribe_mod.detect_backends("faster-whisper", "base.en", "")
+            self.assertEqual(info["available"], [])
+            self.assertEqual(info["selected"], "none")
+            self.assertFalse(info["canTranscribe"])
+            self.assertIn("tokenizer.json", info["hint"])
+
+            with tempfile.TemporaryDirectory() as tmp_state:
+                with (
+                    mock.patch.dict(os.environ, {"XDG_STATE_HOME": tmp_state}),
+                    mock.patch.object(transcribe_mod.subprocess, "Popen") as popen_mock,
+                ):
+                    parser = transcribe_mod.build_parser()
+                    args = parser.parse_args(["start", "--backend", "faster-whisper", "--model", "base.en"])
+                    res = transcribe_mod.cmd_start(args)
+                    self.assertFalse(res["ok"])
+                    self.assertFalse(res["recording"])
+                    self.assertIn("tokenizer.json", res["error"])
+                    popen_mock.assert_not_called()
+
+    def test_run_transcription_faster_whisper_enforces_local_files_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model_dir = self._create_faster_whisper_model_dir(Path(tmp) / "fw-base-en")
+            wav_path = Path(tmp) / "sample.wav"
+            wav_path.write_bytes(b"\x00" * 2048)
+
+            captured_init: list[tuple[tuple, dict]] = []
+
+            class FakeSegment:
+                start = 0.0
+                end = 2.5
+                text = " Offline check passed. "
+
+            class FakeWhisperModel:
+                def __init__(self, *args, **kwargs):
+                    captured_init.append((args, kwargs))
+
+                def transcribe(self, path):
+                    self.transcribed_path = path
+                    return [FakeSegment()], None
+
+            fake_module = types.SimpleNamespace(WhisperModel=FakeWhisperModel)
+
+            with (
+                mock.patch.dict(sys.modules, {"faster_whisper": fake_module}),
+                mock.patch.object(transcribe_mod, "has_faster_whisper", return_value=True),
+                mock.patch.object(transcribe_mod, "find_whisper_cpp_binary", return_value=None),
+                mock.patch.object(transcribe_mod, "find_whisper_cpp_model", return_value=None),
+                mock.patch.object(transcribe_mod.shutil, "which", return_value=None),
+            ):
+                segments, backend_used, warning = transcribe_mod._run_transcription(
+                    wav_path, "faster-whisper", "base.en", str(model_dir)
+                )
+
+            self.assertEqual(backend_used, "faster-whisper")
+            self.assertEqual(warning, "")
+            self.assertEqual(len(segments), 1)
+            self.assertEqual(segments[0]["text"], "Offline check passed.")
+            self.assertEqual(len(captured_init), 1)
+            init_args, init_kwargs = captured_init[0]
+            self.assertEqual(init_args[0], str(model_dir))
+            self.assertIs(init_kwargs.get("local_files_only"), True)
 
 
 class TestManifestAndQmlContract(unittest.TestCase):
