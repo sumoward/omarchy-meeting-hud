@@ -1,6 +1,33 @@
 # Omarchy Meeting HUD
 
+[![CI](https://github.com/sumoward/omarchy-meeting-hud/actions/workflows/ci.yml/badge.svg)](https://github.com/sumoward/omarchy-meeting-hud/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1f7a4c.svg)](LICENSE)
+[![Omarchy](https://img.shields.io/badge/Omarchy-Quattro%204.5%2B-2b6777.svg)](https://omarchy.org)
+[![Hyprland + PipeWire](https://img.shields.io/badge/Hyprland%20%2B-PipeWire-3b82f6.svg)](https://hyprland.org)
+
 A cross-app Meeting HUD shell plugin for **Omarchy Quattro (4.5 / 4.6+)** that brings a unified call bar, microphone/camera guard, automatic Do Not Disturb, and optional local transcription across **Google Meet**, **Zoom**, **Slack Huddles**, and **Microsoft Teams** (plus Webex, Jitsi Meet, and Discord voice).
+
+![Omarchy Meeting HUD bar pill and expandable panel preview](docs/images/hud-preview.svg)
+
+## Supported Apps
+
+| App | Browser tab / PWA | Native desktop app |
+| --- | --- | --- |
+| **Google Meet** | Yes | Yes (Chromium PWA) |
+| **Zoom** | Yes | Yes (ignores idle launcher) |
+| **Slack Huddles** | Yes | Yes (ignores regular chat) |
+| **Microsoft Teams** | Yes | Yes |
+| **Webex / Jitsi / Discord Voice** | Yes | Yes |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Sources[Hyprland · PipeWire · V4L2] -->|scripts/meeting-probe.py| Service[Service.qml Singleton]
+    Service --> Bar[BarWidget.qml<br/>Top/Side Bar Pill + HUD Panel]
+    Service --> DND[Omarchy Auto-DND<br/>Restores prior state on call end]
+    Service -->|scripts/meeting-transcribe.py| Notes[Local Whisper + Markdown Notes<br/>~/Documents/Meeting Notes/]
+```
 
 ## Features
 
