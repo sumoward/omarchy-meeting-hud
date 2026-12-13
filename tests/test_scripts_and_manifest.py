@@ -297,6 +297,94 @@ class TestMeetingTranscribe(unittest.TestCase):
             self.assertEqual(init_args[0], str(model_dir))
             self.assertIs(init_kwargs.get("local_files_only"), True)
 
+    def test_detect_backends_and_start_require_verified_local_openai_whisper_checkpoint(self):
+        with (
+            mock.patch.object(transcribe_mod, "find_whisper_cpp_binary", return_value=None),
+            mock.patch.object(transcribe_mod, "find_whisper_cpp_model", return_value=None),
+            mock.patch.object(transcribe_mod, "has_faster_whisper", return_value=False),
+            mock.patch.object(transcribe_mod, "find_faster_whisper_model", return_value=None),
+            mock.patch.object(transcribe_mod, "find_openai_whisper_model", return_value=None),
+            mock.patch.object(
+                transcribe_mod.shutil,
+                "which",
+                side_effect=lambda cmd: f"/usr/bin/{cmd}" if cmd in ("whisper", "pw-record") else None,
+            ),
+        ):
+            info = transcribe_mod.detect_backends("auto", "base.en", "")
+            self.assertEqual(info["available"], [])
+            self.assertEqual(info["selected"], "none")
+            self.assertFalse(info["canTranscribe"])
+            self.assertIn(".pt", info["hint"])
+
+            with tempfile.TemporaryDirectory() as tmp_state:
+                with (
+                    mock.patch.dict(os.environ, {"XDG_STATE_HOME": tmp_state}),
+                    mock.patch.object(transcribe_mod.subprocess, "Popen") as popen_mock,
+                ):
+                    parser = transcribe_mod.build_parser()
+                    args = parser.parse_args(["start", "--backend", "whisper", "--model", "base.en"])
+                    res = transcribe_mod.cmd_start(args)
+                    self.assertFalse(res["ok"])
+                    self.assertFalse(res["recording"])
+                    self.assertIn(".pt", res["error"])
+                    popen_mock.assert_not_called()
+
+    def test_find_and_run_openai_whisper_uses_local_checkpoint_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_root = Path(tmp) / "cache"
+            whisper_cache = cache_root / "whisper"
+            whisper_cache.mkdir(parents=True)
+            ckpt = whisper_cache / "base.en.pt"
+            ckpt.write_bytes(b"pt-weights")
+
+            # Empty .pt or non-.pt files must not be accepted as checkpoints
+            non_pt = Path(tmp) / "ggml-base.en.bin"
+            non_pt.write_bytes(b"ggml")
+            empty_pt = Path(tmp) / "empty.pt"
+            empty_pt.write_bytes(b"")
+
+            with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache_root)}):
+                self.assertEqual(transcribe_mod.find_openai_whisper_model("base.en"), str(ckpt))
+                self.assertEqual(transcribe_mod.find_openai_whisper_model("base.en", str(non_pt)), str(ckpt))
+                self.assertIsNone(transcribe_mod.find_openai_whisper_model("missing", str(empty_pt)))
+                self.assertIsNone(transcribe_mod.find_openai_whisper_model("../base.en"))
+
+                wav_path = Path(tmp) / "sample.wav"
+                wav_path.write_bytes(b"\x00" * 2048)
+                captured_argv: list[list[str]] = []
+
+                def fake_run(argv, **_kwargs):
+                    captured_argv.append(argv)
+                    wav_path.with_suffix(".srt").write_text(
+                        "1\n00:00:00,000 --> 00:00:02,000\nLocal checkpoint transcript.\n",
+                        encoding="utf-8",
+                    )
+                    return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+                with (
+                    mock.patch.object(transcribe_mod, "find_whisper_cpp_binary", return_value=None),
+                    mock.patch.object(transcribe_mod, "find_whisper_cpp_model", return_value=None),
+                    mock.patch.object(transcribe_mod, "has_faster_whisper", return_value=False),
+                    mock.patch.object(transcribe_mod, "find_faster_whisper_model", return_value=None),
+                    mock.patch.object(
+                        transcribe_mod.shutil,
+                        "which",
+                        side_effect=lambda cmd: "/usr/bin/whisper" if cmd == "whisper" else None,
+                    ),
+                    mock.patch.object(transcribe_mod.subprocess, "run", side_effect=fake_run),
+                ):
+                    segments, backend_used, warning = transcribe_mod._run_transcription(
+                        wav_path, "whisper", "base.en", ""
+                    )
+
+                self.assertEqual(backend_used, "whisper")
+                self.assertEqual(warning, "")
+                self.assertEqual(len(segments), 1)
+                self.assertEqual(segments[0]["text"], "Local checkpoint transcript.")
+                self.assertEqual(len(captured_argv), 1)
+                model_idx = captured_argv[0].index("--model") + 1
+                self.assertEqual(captured_argv[0][model_idx], str(ckpt))
+
 
 class TestManifestAndQmlContract(unittest.TestCase):
     def test_manifest_quattro_and_marketplace_schema(self):
