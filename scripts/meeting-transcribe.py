@@ -19,6 +19,7 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -176,8 +177,11 @@ def _is_valid_openai_whisper_checkpoint(path: Path) -> bool:
     if not path.is_file() or path.suffix.lower() != ".pt":
         return False
     try:
-        return path.stat().st_size > 0
-    except OSError:
+        if path.stat().st_size <= 0:
+            return False
+        with zipfile.ZipFile(path, "r") as zf:
+            return len(zf.infolist()) > 0
+    except (OSError, zipfile.BadZipFile):
         return False
 
 
