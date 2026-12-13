@@ -349,6 +349,14 @@ class TestMeetingTranscribe(unittest.TestCase):
                 self.assertIsNone(transcribe_mod.find_openai_whisper_model("missing", str(empty_pt)))
                 self.assertIsNone(transcribe_mod.find_openai_whisper_model("../base.en"))
 
+                # Canonical filenames for OpenAI Whisper aliases ('turbo' -> large-v3-turbo.pt, 'large' -> large-v3.pt)
+                turbo_ckpt = whisper_cache / "large-v3-turbo.pt"
+                turbo_ckpt.write_bytes(b"pt-weights")
+                large_ckpt = whisper_cache / "large-v3.pt"
+                large_ckpt.write_bytes(b"pt-weights")
+                self.assertEqual(transcribe_mod.find_openai_whisper_model("turbo"), str(turbo_ckpt))
+                self.assertEqual(transcribe_mod.find_openai_whisper_model("large"), str(large_ckpt))
+
                 wav_path = Path(tmp) / "sample.wav"
                 wav_path.write_bytes(b"\x00" * 2048)
                 captured_argv: list[list[str]] = []
