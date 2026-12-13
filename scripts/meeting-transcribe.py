@@ -106,14 +106,77 @@ def find_whisper_cpp_model(model_name: str, explicit_path: str = "") -> str | No
     return None
 
 
+FASTER_WHISPER_REQUIRED_FILES = ("model.bin", "config.json", "tokenizer.json")
+
+
 def has_faster_whisper() -> bool:
     return importlib.util.find_spec("faster_whisper") is not None
+
+
+def _is_valid_faster_whisper_model_dir(directory: Path) -> bool:
+    return directory.is_dir() and all((directory / fname).is_file() for fname in FASTER_WHISPER_REQUIRED_FILES)
+
+
+def _hf_hub_cache_dir() -> Path:
+    hf_home = os.environ.get("HF_HOME")
+    if hf_home and hf_home.strip():
+        return Path(os.path.expanduser(hf_home.strip())) / "hub"
+    xdg_cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(Path.home(), ".cache")
+    return Path(os.path.expanduser(xdg_cache)) / "huggingface" / "hub"
+
+
+def find_faster_whisper_model(model_name: str, explicit_path: str = "") -> str | None:
+    if explicit_path and explicit_path.strip():
+        expanded = Path(os.path.expanduser(explicit_path.strip()))
+        if expanded.is_dir():
+            return str(expanded) if _is_valid_faster_whisper_model_dir(expanded) else None
+
+    name = (model_name or "base.en").strip()
+    if not name:
+        name = "base.en"
+
+    direct = Path(os.path.expanduser(name))
+    if direct.is_dir():
+        return str(direct) if _is_valid_faster_whisper_model_dir(direct) else None
+
+    if "/" in name or "\\" in name or name in (".", "..") or ".." in name:
+        return None
+
+    candidate_dirs = [
+        Path.home() / ".local" / "share" / "faster-whisper" / "models" / name,
+        Path.home() / ".local" / "share" / "faster-whisper" / "models" / f"faster-whisper-{name}",
+        Path.home() / ".local" / "share" / "whisper" / "faster-whisper" / name,
+        Path("/usr/share/faster-whisper/models") / name,
+    ]
+    for candidate in candidate_dirs:
+        if _is_valid_faster_whisper_model_dir(candidate):
+            return str(candidate)
+
+    hf_repo_dir = _hf_hub_cache_dir() / f"models--Systran--faster-whisper-{name}"
+    snapshots_dir = hf_repo_dir / "snapshots"
+    if snapshots_dir.is_dir():
+        ref_main = hf_repo_dir / "refs" / "main"
+        if ref_main.is_file():
+            try:
+                rev = ref_main.read_text(encoding="utf-8").strip()
+            except OSError:
+                rev = ""
+            if rev and "/" not in rev and "\\" not in rev and ".." not in rev:
+                snap = snapshots_dir / rev
+                if _is_valid_faster_whisper_model_dir(snap):
+                    return str(snap)
+        for snap in sorted(snapshots_dir.iterdir()):
+            if _is_valid_faster_whisper_model_dir(snap):
+                return str(snap)
+
+    return None
 
 
 def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_path: str = "") -> dict[str, Any]:
     whisper_cpp_bin = find_whisper_cpp_binary()
     whisper_cpp_model = find_whisper_cpp_model(model_name, model_path)
     faster_whisper_ok = has_faster_whisper()
+    faster_whisper_model = find_faster_whisper_model(model_name, model_path)
     openai_whisper_bin = shutil.which("whisper")
 
     recorders = [cmd for cmd in ("pw-record", "parec", "ffmpeg") if shutil.which(cmd)]
@@ -121,21 +184,28 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
     available: list[str] = []
     if whisper_cpp_bin and whisper_cpp_model:
         available.append("whisper-cpp")
-    if faster_whisper_ok:
+    if faster_whisper_ok and faster_whisper_model:
         available.append("faster-whisper")
     if openai_whisper_bin:
         available.append("whisper")
 
     selected = "none"
     pref = (preferred or "auto").strip().lower()
-    if pref != "auto" and pref in available:
-        selected = pref
+    if pref != "auto":
+        if pref in available:
+            selected = pref
     elif available:
         selected = available[0]
 
     hint = ""
     if selected == "none":
-        if whisper_cpp_bin and not whisper_cpp_model:
+        if faster_whisper_ok and not faster_whisper_model and pref in ("auto", "faster-whisper"):
+            hint = (
+                f"faster-whisper is installed, but no local model directory (model.bin, config.json, tokenizer.json) "
+                f"was found for '{model_name}'. Pre-download or convert the model into "
+                f"~/.local/share/faster-whisper/models/{model_name} or set whisperModelPath."
+            )
+        elif whisper_cpp_bin and not whisper_cpp_model and pref in ("auto", "whisper-cpp"):
             hint = (
                 f"whisper.cpp found ({whisper_cpp_bin}), but no GGML model was found for '{model_name}'. "
                 "Place ggml-base.en.bin in ~/.local/share/whisper.cpp/models/ or set whisperModelPath."
@@ -143,7 +213,7 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
         else:
             hint = (
                 "No local transcription backend found. Install whisper.cpp (`pacman -S whisper.cpp`), "
-                "faster-whisper (`pipx install faster-whisper`), or openai-whisper."
+                "faster-whisper with a local model directory, or openai-whisper."
             )
 
     return {
@@ -151,6 +221,7 @@ def detect_backends(preferred: str = "auto", model_name: str = "base.en", model_
         "selected": selected,
         "whisperCppBinary": whisper_cpp_bin or "",
         "whisperCppModel": whisper_cpp_model or "",
+        "fasterWhisperModel": faster_whisper_model or "",
         "recorders": recorders,
         "selectedRecorder": recorders[0] if recorders else "",
         "canRecord": len(recorders) > 0,
@@ -364,6 +435,13 @@ def cmd_start(args: argparse.Namespace) -> dict[str, Any]:
             "error": "No audio recorder found (install pipewire pw-record, pulseaudio parec, or ffmpeg).",
         }
 
+    if not status["canTranscribe"]:
+        return {
+            "ok": False,
+            "recording": False,
+            "error": status["hint"] or "No verified local transcription backend and model found.",
+        }
+
     recordings_dir = state_dir() / "recordings"
     recordings_dir.mkdir(parents=True, exist_ok=True)
     now = dt.datetime.now()
@@ -444,10 +522,22 @@ def _run_transcription(
         return [], "whisper-cpp", f"whisper.cpp exited with {proc.returncode}: {proc.stderr.strip()[:200]}"
 
     if selected == "faster-whisper":
+        local_model_dir = info.get("fasterWhisperModel", "")
+        if not local_model_dir or not _is_valid_faster_whisper_model_dir(Path(local_model_dir)):
+            return (
+                [],
+                "faster-whisper",
+                f"Verified local faster-whisper model directory (model.bin, config.json, tokenizer.json) not found for '{model}'.",
+            )
         try:
             from faster_whisper import WhisperModel  # type: ignore
 
-            whisper_model = WhisperModel(model or "base.en", device="cpu", compute_type="int8")
+            whisper_model = WhisperModel(
+                local_model_dir,
+                device="cpu",
+                compute_type="int8",
+                local_files_only=True,
+            )
             raw_segments, _ = whisper_model.transcribe(str(wav_path))
             segments = [
                 {"start": float(s.start), "end": float(s.end), "text": str(s.text).strip()}

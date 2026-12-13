@@ -135,7 +135,7 @@ Customize widget settings under `bar.layout` in `~/.config/omarchy/shell.json`:
 - Audio capture: `pw-record` (PipeWire, usually pre-installed), `parec`, or `ffmpeg`
 - Local transcription engine (any one of):
   - `whisper.cpp` (`pacman -S whisper.cpp` + a GGML model in `~/.local/share/whisper.cpp/models/ggml-base.en.bin`)
-  - `faster-whisper` (`pipx install faster-whisper` or Python package)
+  - `faster-whisper` with a pre-downloaded or converted local CTranslate2 model directory containing `model.bin`, `config.json`, and `tokenizer.json` in `~/.local/share/faster-whisper/models/<model>` (or set `whisperModelPath`). Recording verifies the local model and tokenizer files up front and loads strictly offline (`local_files_only=True`) so stopping a recording never triggers network downloads.
   - `openai-whisper` (`whisper` CLI)
 
 If none of these are installed, the HUD works normally and provides a **Quick Note** button for timestamped Markdown meeting notes.

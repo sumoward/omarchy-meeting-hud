@@ -109,7 +109,7 @@
       {
         "key": "whisperModelPath",
         "type": "string",
-        "label": "Optional explicit GGML model file path for whisper.cpp",
+        "label": "Optional explicit local model path (GGML file for whisper.cpp or model directory for faster-whisper)",
         "defaultValue": ""
       }
     ]

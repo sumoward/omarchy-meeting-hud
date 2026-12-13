@@ -607,7 +607,7 @@ Panel {
                                 Layout.fillWidth: true
                                 implicitHeight: Style.space(26)
                                 radius: Math.max(Style.space(4), Style.cornerRadius)
-                                opacity: (root.service && root.service.canRecord && !root.service.transcribingBusy) ? 1.0 : 0.55
+                                opacity: (root.service && !root.service.transcribingBusy && (root.transcribing || (root.service.canRecord && root.service.canTranscribe))) ? 1.0 : 0.55
                                 color: root.transcribing
                                     ? Util.alpha(Commons.Color.urgent, 0.22)
                                     : (txBtnMouse.containsMouse ? Style.hoverFill : Style.selectedFill)
@@ -630,7 +630,7 @@ Panel {
                                     id: txBtnMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    enabled: !!(root.service && root.service.canRecord && !root.service.transcribingBusy)
+                                    enabled: !!(root.service && !root.service.transcribingBusy && (root.transcribing || (root.service.canRecord && root.service.canTranscribe)))
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: if (root.service) root.service.toggleTranscription()
                                 }
