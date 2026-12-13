@@ -330,30 +330,37 @@ class TestMeetingTranscribe(unittest.TestCase):
                     popen_mock.assert_not_called()
 
     def test_find_and_run_openai_whisper_uses_local_checkpoint_path(self):
+        import zipfile
+
+        def _write_pt(path: Path) -> Path:
+            with zipfile.ZipFile(path, "w") as zf:
+                zf.writestr("archive/data.pkl", b"weights")
+            return path
+
         with tempfile.TemporaryDirectory() as tmp:
             cache_root = Path(tmp) / "cache"
             whisper_cache = cache_root / "whisper"
             whisper_cache.mkdir(parents=True)
-            ckpt = whisper_cache / "base.en.pt"
-            ckpt.write_bytes(b"pt-weights")
+            ckpt = _write_pt(whisper_cache / "base.en.pt")
 
-            # Empty .pt or non-.pt files must not be accepted as checkpoints
+            # Empty, truncated/partial, or non-.pt files must not be accepted as checkpoints
             non_pt = Path(tmp) / "ggml-base.en.bin"
             non_pt.write_bytes(b"ggml")
             empty_pt = Path(tmp) / "empty.pt"
             empty_pt.write_bytes(b"")
+            partial_pt = Path(tmp) / "partial.pt"
+            partial_pt.write_bytes(ckpt.read_bytes()[:20])
 
             with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache_root)}):
                 self.assertEqual(transcribe_mod.find_openai_whisper_model("base.en"), str(ckpt))
                 self.assertEqual(transcribe_mod.find_openai_whisper_model("base.en", str(non_pt)), str(ckpt))
                 self.assertIsNone(transcribe_mod.find_openai_whisper_model("missing", str(empty_pt)))
+                self.assertIsNone(transcribe_mod.find_openai_whisper_model("missing", str(partial_pt)))
                 self.assertIsNone(transcribe_mod.find_openai_whisper_model("../base.en"))
 
                 # Canonical filenames for OpenAI Whisper aliases ('turbo' -> large-v3-turbo.pt, 'large' -> large-v3.pt)
-                turbo_ckpt = whisper_cache / "large-v3-turbo.pt"
-                turbo_ckpt.write_bytes(b"pt-weights")
-                large_ckpt = whisper_cache / "large-v3.pt"
-                large_ckpt.write_bytes(b"pt-weights")
+                turbo_ckpt = _write_pt(whisper_cache / "large-v3-turbo.pt")
+                large_ckpt = _write_pt(whisper_cache / "large-v3.pt")
                 self.assertEqual(transcribe_mod.find_openai_whisper_model("turbo"), str(turbo_ckpt))
                 self.assertEqual(transcribe_mod.find_openai_whisper_model("large"), str(large_ckpt))
 
