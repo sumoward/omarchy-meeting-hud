@@ -127,7 +127,7 @@ Panel {
                 text: root.barLabel
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.small
+                font.pixelSize: Style.font.bodySmall
                 font.weight: root.inMeeting || root.guardLevel !== "none" ? Font.Medium : Font.Normal
                 color: root.guardLevel === "urgent" ? Commons.Color.urgent : root.barForeground
                 renderType: Text.NativeRendering
@@ -138,7 +138,7 @@ Panel {
                 text: root.micMuted ? "\uf131" : "\uf130"
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.small
+                font.pixelSize: Style.font.bodySmall
                 color: root.micMuted
                     ? Commons.Color.muted
                     : (root.micLive ? Commons.Color.urgent : root.barForeground)
@@ -151,7 +151,7 @@ Panel {
                 text: "\uf03d"
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.small
+                font.pixelSize: Style.font.bodySmall
                 color: root.guardLevel === "warning" ? Commons.Color.warning : Commons.Color.accent
                 renderType: Text.NativeRendering
             }
@@ -177,7 +177,7 @@ Panel {
                 text: root.micMuted ? "\uf131" : "\uf130"
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.small
+                font.pixelSize: Style.font.bodySmall
                 color: root.micMuted
                     ? Commons.Color.muted
                     : (root.micLive ? Commons.Color.urgent : root.barForeground)
@@ -190,7 +190,7 @@ Panel {
                 text: "\uf03d"
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.small
+                font.pixelSize: Style.font.bodySmall
                 color: Commons.Color.accent
                 renderType: Text.NativeRendering
             }
@@ -305,7 +305,7 @@ Panel {
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
                             font.family: Style.font.family
-                            font.pixelSize: Style.font.small
+                            font.pixelSize: Style.font.bodySmall
                             color: Commons.Color.muted
                             renderType: Text.NativeRendering
                         }
@@ -327,7 +327,7 @@ Panel {
                             text: "Focus"
                             textFormat: Text.PlainText
                             font.family: Style.font.family
-                            font.pixelSize: Style.font.small
+                            font.pixelSize: Style.font.bodySmall
                             color: Commons.Color.popups.text
                             renderType: Text.NativeRendering
                         }
@@ -369,7 +369,7 @@ Panel {
                             textFormat: Text.PlainText
                             wrapMode: Text.WordWrap
                             font.family: Style.font.family
-                            font.pixelSize: Style.font.small
+                            font.pixelSize: Style.font.bodySmall
                             color: root.guardLevel === "urgent" ? Commons.Color.urgent : Commons.Color.warning
                             renderType: Text.NativeRendering
                         }
@@ -387,7 +387,7 @@ Panel {
                                 text: "Mute"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Style.font.small
+                                font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
                                 color: Commons.Color.background
                                 renderType: Text.NativeRendering
@@ -428,7 +428,7 @@ Panel {
                                 text: root.micMuted ? "\uf131  Mic Muted" : (root.micLive ? "\uf130  Mic LIVE" : "\uf130  Mic Ready")
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Style.font.small
+                                font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
                                 color: root.micLive ? Commons.Color.urgent : (root.micMuted ? Commons.Color.muted : Commons.Color.popups.text)
                                 renderType: Text.NativeRendering
@@ -438,7 +438,7 @@ Panel {
                                 text: root.micMuted ? "Click or [m] to unmute" : "Click or [m] to mute"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 color: Commons.Color.muted
                                 renderType: Text.NativeRendering
                             }
@@ -474,7 +474,7 @@ Panel {
                                 text: root.camLive ? "\uf03d  Camera ON" : "\uf03d  Camera Off"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Style.font.small
+                                font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
                                 color: root.camLive ? Commons.Color.warning : Commons.Color.muted
                                 renderType: Text.NativeRendering
@@ -484,7 +484,7 @@ Panel {
                                 text: root.camLive ? "Video stream active" : "No active capture"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 color: Commons.Color.muted
                                 renderType: Text.NativeRendering
                             }
@@ -517,7 +517,7 @@ Panel {
                                 text: "Do Not Disturb"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Style.font.small
+                                font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
                                 color: Commons.Color.popups.text
                                 renderType: Text.NativeRendering
@@ -529,7 +529,7 @@ Panel {
                                     : (root.service && root.service.autoDnd ? "Auto-enables when a call starts" : "Auto-DND disabled")
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 color: Commons.Color.muted
                                 renderType: Text.NativeRendering
                             }
@@ -539,7 +539,7 @@ Panel {
                             text: root.dndActive ? "ON" : "OFF"
                             textFormat: Text.PlainText
                             font.family: Style.font.family
-                            font.pixelSize: Style.font.small
+                            font.pixelSize: Style.font.bodySmall
                             font.weight: Font.DemiBold
                             color: root.dndActive ? Commons.Color.accent : Commons.Color.muted
                             renderType: Text.NativeRendering
@@ -581,7 +581,7 @@ Panel {
                                 text: "Local Transcription"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Style.font.small
+                                font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
                                 color: Commons.Color.popups.text
                                 renderType: Text.NativeRendering
@@ -593,7 +593,7 @@ Panel {
                                     : "notes-only"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 color: root.service && root.service.canTranscribe ? Commons.Color.accent : Commons.Color.muted
                                 renderType: Text.NativeRendering
                             }
@@ -621,7 +621,7 @@ Panel {
                                         : (root.transcribing ? "Stop & Save Note [t]" : "Record Transcript [t]")
                                     textFormat: Text.PlainText
                                     font.family: Style.font.family
-                                    font.pixelSize: Style.font.small
+                                    font.pixelSize: Style.font.bodySmall
                                     color: root.transcribing ? Commons.Color.urgent : Commons.Color.popups.text
                                     renderType: Text.NativeRendering
                                 }
@@ -650,7 +650,7 @@ Panel {
                                     text: "Quick Note"
                                     textFormat: Text.PlainText
                                     font.family: Style.font.family
-                                    font.pixelSize: Style.font.small
+                                    font.pixelSize: Style.font.bodySmall
                                     color: Commons.Color.popups.text
                                     renderType: Text.NativeRendering
                                 }
@@ -673,7 +673,7 @@ Panel {
                             textFormat: Text.PlainText
                             wrapMode: Text.WordWrap
                             font.family: Style.font.family
-                            font.pixelSize: Math.max(10, Style.font.small - 1)
+                            font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                             color: Commons.Color.muted
                             renderType: Text.NativeRendering
                         }
@@ -685,7 +685,7 @@ Panel {
                             textFormat: Text.PlainText
                             wrapMode: Text.WordWrap
                             font.family: Style.font.family
-                            font.pixelSize: Math.max(10, Style.font.small - 1)
+                            font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                             color: root.service && root.service.lastTranscriptionError ? Commons.Color.urgent : Commons.Color.warning
                             renderType: Text.NativeRendering
                         }
@@ -701,7 +701,7 @@ Panel {
                                 textFormat: Text.PlainText
                                 elide: Text.ElideMiddle
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 color: Commons.Color.accent
                                 renderType: Text.NativeRendering
                             }
@@ -710,7 +710,7 @@ Panel {
                                 text: "Open"
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
-                                font.pixelSize: Math.max(10, Style.font.small - 1)
+                                font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 font.underline: true
                                 color: Commons.Color.accent
                                 renderType: Text.NativeRendering
