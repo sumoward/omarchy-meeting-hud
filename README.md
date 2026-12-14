@@ -152,3 +152,10 @@ python3 -m unittest discover -s tests -v
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Documentation
+
+- **[GitHub Wiki](https://github.com/sumoward/omarchy-meeting-hud/wiki)** — Setup guide, architecture overview, usage FAQ, and AI lessons learned
+- **[Contributing](CONTRIBUTING.md)** — How to report issues and submit changes
+- **[Security Policy](SECURITY.md)** — How to report a vulnerability
+- **[Code of Conduct](CODE_OF_CONDUCT.md)** — Community standards for contributors
