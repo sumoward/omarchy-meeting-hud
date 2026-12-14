@@ -497,6 +497,48 @@ class TestManifestAndQmlContract(unittest.TestCase):
             text = file_path.read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(curl|wget)[^|\n]+\|\s*(ba)?sh")
             self.assertNotIn("/tmp/", text)
+    def test_qml_style_font_tokens_exist(self):
+        # Mirrors the `font` QtObject in Omarchy's shell/Commons/Style.qml. A
+        # token the running shell does not define silently falls back to Qt's
+        # default and logs "Unable to assign [undefined] to int", so drift here
+        # is only visible in the shell log, never as a load failure.
+        known_font_tokens = {
+            "family",
+            "resolvedFamily",
+            "menuFamily",
+            "baseSize",
+            "caption",
+            "bodySmall",
+            "body",
+            "subtitle",
+            "title",
+            "heading",
+            "display",
+            "displayLarge",
+            "iconSmall",
+            "icon",
+            "iconLarge",
+        }
+        for qml_file in (ROOT / "Service.qml", ROOT / "BarWidget.qml"):
+            content = qml_file.read_text(encoding="utf-8")
+            used = set(re.findall(r"Style\.font\.([A-Za-z_][A-Za-z0-9_]*)", content))
+            unknown = sorted(used - known_font_tokens)
+            self.assertEqual(unknown, [], f"{qml_file.name} uses unknown Style.font tokens: {unknown}")
+
+    def test_shell_ipc_uses_unqualified_commons_import(self):
+        # ShellIpc is declared by the qs.Commons module, so the unqualified
+        # `import qs.Commons` must be present wherever it is instantiated; the
+        # `import qs.Commons as Commons` alias alone leaves it undefined and the
+        # service fails to load with "ShellIpc is not a type".
+        for qml_file in (ROOT / "Service.qml", ROOT / "BarWidget.qml"):
+            content = qml_file.read_text(encoding="utf-8")
+            if not re.search(r"^\s*ShellIpc\s*\{", content, re.MULTILINE):
+                continue
+            self.assertRegex(
+                content,
+                r"(?m)^import qs\.Commons\s*$",
+                f"{qml_file.name} uses ShellIpc without a plain 'import qs.Commons'",
+            )
 
 
 if __name__ == "__main__":
