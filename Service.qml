@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import qs.Commons
 import qs.Ui
 import "MeetingLogic.js" as Logic
 
