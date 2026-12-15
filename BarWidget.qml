@@ -22,10 +22,25 @@ Panel {
     readonly property bool vertical: bar ? bar.vertical : false
     readonly property int barSize: bar ? bar.barSize : Style.bar.sizeHorizontal
 
-    // Own singleton service via capability-scoped PluginBarApi
-    readonly property var service: (bar && bar.shell && typeof bar.shell.serviceFor === "function")
-        ? bar.shell.serviceFor("io.github.sumoward.meeting-hud")
-        : null
+    // Own singleton service via capability-scoped PluginBarApi.
+    // serviceFor() returns null until the singleton finishes loading and is
+    // not a bound property, so poll until it resolves instead of latching
+    // null from a one-shot binding (Omarchy 4.5+ lazy service loading).
+    property var service: null
+
+    function resolveService() {
+        if (root.service) return
+        if (!bar || !bar.shell || typeof bar.shell.serviceFor !== "function") return
+        var svc = bar.shell.serviceFor("io.github.sumoward.meeting-hud")
+        if (svc) root.service = svc
+    }
+
+    Timer {
+        interval: 250
+        repeat: true
+        running: !root.service
+        onTriggered: root.resolveService()
+    }
 
     readonly property bool showWhenIdle: !!setting("showWhenIdle", false)
     readonly property bool inMeeting: service ? service.inMeeting : false
@@ -75,7 +90,7 @@ Panel {
 
     onSettingsChanged: pushSettings()
     onServiceChanged: pushSettings()
-    Component.onCompleted: pushSettings()
+    Component.onCompleted: { resolveService(); pushSettings() }
 
     Connections {
         target: root.service
