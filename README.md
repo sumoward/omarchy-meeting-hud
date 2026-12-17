@@ -159,3 +159,7 @@ MIT — see [LICENSE](LICENSE).
 - **[Contributing](CONTRIBUTING.md)** — How to report issues and submit changes
 - **[Security Policy](SECURITY.md)** — How to report a vulnerability
 - **[Code of Conduct](CODE_OF_CONDUCT.md)** — Community standards for contributors
+
+## Styling
+
+Financial Times look and feel: salmon paper (`#fff1e5`), dark ink (`#33302e`), claret (`#990f3d`) and teal (`#0d7680`) accents, clean rules and serif display headings. Status colours for warnings/errors are retained. Preview images may need recapture on Omarchy to reflect the current styling.

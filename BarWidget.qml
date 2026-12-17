@@ -11,6 +11,15 @@ import "MeetingLogic.js" as Logic
 // and capability-scoped third-party PluginBarApi facades.
 Panel {
     id: root
+    // Financial Times look and feel (Brian, 2026-12-17)
+    readonly property color ftPaper: "#fff1e5"
+    readonly property color ftCard: "#fff7ef"
+    readonly property color ftInk: "#33302e"
+    readonly property color ftMuted: "#66605c"
+    readonly property color ftClaret: "#990f3d"
+    readonly property color ftTeal: "#0d7680"
+    readonly property color ftRule: "#ccc1b7"
+    readonly property string ftSerif: "Georgia"
     moduleName: "io.github.sumoward.meeting-hud"
     ipcTarget: "io.github.sumoward.meeting-hud.panel"
     manageIpc: true
@@ -61,8 +70,8 @@ Panel {
     readonly property color statusDotColor: {
         if (guardLevel === "urgent") return Commons.Color.urgent
         if (guardLevel === "warning") return Commons.Color.warning
-        if (inMeeting) return micLive ? Commons.Color.urgent : Commons.Color.accent
-        return Commons.Color.muted
+        if (inMeeting) return micLive ? Commons.Color.urgent : root.ftTeal
+        return root.ftMuted
     }
 
     readonly property string tooltipSummary: {
@@ -114,9 +123,9 @@ Panel {
         color: {
             if (root.guardLevel === "urgent") return Util.alpha(Commons.Color.urgent, 0.22)
             if (root.guardLevel === "warning") return Util.alpha(Commons.Color.warning, 0.20)
-            if (root.opened || pillMouse.containsMouse) return Style.hoverFillFor(root.barForeground, Commons.Color.accent, Commons.Color.urgent)
-            if (root.inMeeting) return Util.alpha(root.barForeground, 0.08)
-            return "transparent"
+            if (root.opened || pillMouse.containsMouse) return root.ftCardFor(root.barForeground, root.ftTeal, Commons.Color.urgent)
+            if (root.inMeeting) return root.ftCard
+            return root.ftPaper
         }
         border.width: (root.guardLevel !== "none" || root.opened) ? 1 : 0
         border.color: root.guardLevel === "urgent"
@@ -144,7 +153,7 @@ Panel {
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.bodySmall
                 font.weight: root.inMeeting || root.guardLevel !== "none" ? Font.Medium : Font.Normal
-                color: root.guardLevel === "urgent" ? Commons.Color.urgent : root.barForeground
+                color: root.guardLevel === "urgent" ? Commons.Color.urgent : root.ftInk
                 renderType: Text.NativeRendering
             }
 
@@ -155,7 +164,7 @@ Panel {
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.bodySmall
                 color: root.micMuted
-                    ? Commons.Color.muted
+                    ? root.ftMuted
                     : (root.micLive ? Commons.Color.urgent : root.barForeground)
                 renderType: Text.NativeRendering
             }
@@ -167,7 +176,7 @@ Panel {
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.bodySmall
-                color: root.guardLevel === "warning" ? Commons.Color.warning : Commons.Color.accent
+                color: root.guardLevel === "warning" ? Commons.Color.warning : root.ftTeal
                 renderType: Text.NativeRendering
             }
         }
@@ -194,7 +203,7 @@ Panel {
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.bodySmall
                 color: root.micMuted
-                    ? Commons.Color.muted
+                    ? root.ftMuted
                     : (root.micLive ? Commons.Color.urgent : root.barForeground)
                 renderType: Text.NativeRendering
             }
@@ -206,7 +215,7 @@ Panel {
                 textFormat: Text.PlainText
                 font.family: root.bar ? root.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.bodySmall
-                color: Commons.Color.accent
+                color: root.ftTeal
                 renderType: Text.NativeRendering
             }
         }
@@ -277,6 +286,7 @@ Panel {
                 else if (k === "r" && root.service) root.service.runProbeNow()
             }
 
+            Rectangle { anchors.fill: parent; color: root.ftPaper; border.color: root.ftRule; border.width: 1; z: -1 }
             ColumnLayout {
                 id: panelColumn
                 width: parent.width
@@ -305,10 +315,10 @@ Panel {
                                 : "No Active Meeting"
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
-                            font.family: Style.font.family
+                            font.family: root.ftSerif
                             font.pixelSize: Style.font.body
                             font.weight: Font.DemiBold
-                            color: Commons.Color.popups.text
+                            color: root.ftInk
                             renderType: Text.NativeRendering
                         }
 
@@ -321,7 +331,7 @@ Panel {
                             elide: Text.ElideRight
                             font.family: Style.font.family
                             font.pixelSize: Style.font.bodySmall
-                            color: Commons.Color.muted
+                            color: root.ftMuted
                             renderType: Text.NativeRendering
                         }
                     }
@@ -332,9 +342,9 @@ Panel {
                         implicitWidth: focusLabel.implicitWidth + Style.space(14)
                         implicitHeight: Style.space(24)
                         radius: Math.max(Style.space(4), Style.cornerRadius)
-                        color: focusMouse.containsMouse ? Style.hoverFill : Style.normalFill
+                        color: focusMouse.containsMouse ? root.ftCard : root.ftCard
                         border.width: 1
-                        border.color: focusMouse.containsMouse ? Commons.Color.accent : Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
+                        border.color: focusMouse.containsMouse ? root.ftTeal : Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent)
 
                         Text {
                             id: focusLabel
@@ -343,7 +353,7 @@ Panel {
                             textFormat: Text.PlainText
                             font.family: Style.font.family
                             font.pixelSize: Style.font.bodySmall
-                            color: Commons.Color.popups.text
+                            color: root.ftInk
                             renderType: Text.NativeRendering
                         }
 
@@ -404,7 +414,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
-                                color: Commons.Color.background
+                                color: root.ftPaper
                                 renderType: Text.NativeRendering
                             }
 
@@ -427,11 +437,11 @@ Panel {
                         Layout.fillWidth: true
                         implicitHeight: micCardCol.implicitHeight + Style.space(14)
                         radius: Math.max(Style.space(4), Style.cornerRadius)
-                        color: micCardMouse.containsMouse ? Style.hoverFill : Style.normalFill
+                        color: micCardMouse.containsMouse ? root.ftCard : root.ftCard
                         border.width: 1
                         border.color: root.micLive
                             ? Commons.Color.urgent
-                            : (root.micMuted ? Util.alpha(Commons.Color.muted, 0.5) : Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent))
+                            : (root.micMuted ? Util.alpha(root.ftMuted, 0.5) : Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent))
 
                         ColumnLayout {
                             id: micCardCol
@@ -445,7 +455,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
-                                color: root.micLive ? Commons.Color.urgent : (root.micMuted ? Commons.Color.muted : Commons.Color.popups.text)
+                                color: root.micLive ? Commons.Color.urgent : (root.micMuted ? root.ftMuted : root.ftInk)
                                 renderType: Text.NativeRendering
                             }
 
@@ -454,7 +464,7 @@ Panel {
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                                color: Commons.Color.muted
+                                color: root.ftMuted
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -473,11 +483,11 @@ Panel {
                         Layout.fillWidth: true
                         implicitHeight: camCardCol.implicitHeight + Style.space(14)
                         radius: Math.max(Style.space(4), Style.cornerRadius)
-                        color: Style.normalFill
+                        color: root.ftCard
                         border.width: 1
                         border.color: root.camLive
                             ? Commons.Color.warning
-                            : Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
+                            : Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent)
 
                         ColumnLayout {
                             id: camCardCol
@@ -491,7 +501,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
-                                color: root.camLive ? Commons.Color.warning : Commons.Color.muted
+                                color: root.camLive ? Commons.Color.warning : root.ftMuted
                                 renderType: Text.NativeRendering
                             }
 
@@ -500,7 +510,7 @@ Panel {
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                                color: Commons.Color.muted
+                                color: root.ftMuted
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -512,11 +522,11 @@ Panel {
                     Layout.fillWidth: true
                     implicitHeight: dndRow.implicitHeight + Style.space(14)
                     radius: Math.max(Style.space(4), Style.cornerRadius)
-                    color: dndMouse.containsMouse ? Style.hoverFill : Style.normalFill
+                    color: dndMouse.containsMouse ? root.ftCard : root.ftCard
                     border.width: 1
                     border.color: root.dndActive
-                        ? Commons.Color.accent
-                        : Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
+                        ? root.ftTeal
+                        : Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent)
 
                     RowLayout {
                         id: dndRow
@@ -534,7 +544,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
-                                color: Commons.Color.popups.text
+                                color: root.ftInk
                                 renderType: Text.NativeRendering
                             }
 
@@ -545,7 +555,7 @@ Panel {
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                                color: Commons.Color.muted
+                                color: root.ftMuted
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -556,7 +566,7 @@ Panel {
                             font.family: Style.font.family
                             font.pixelSize: Style.font.bodySmall
                             font.weight: Font.DemiBold
-                            color: root.dndActive ? Commons.Color.accent : Commons.Color.muted
+                            color: root.dndActive ? root.ftTeal : root.ftMuted
                             renderType: Text.NativeRendering
                         }
                     }
@@ -575,11 +585,11 @@ Panel {
                     Layout.fillWidth: true
                     implicitHeight: txCol.implicitHeight + Style.space(14)
                     radius: Math.max(Style.space(4), Style.cornerRadius)
-                    color: Style.normalFill
+                    color: root.ftCard
                     border.width: 1
                     border.color: root.transcribing
                         ? Commons.Color.urgent
-                        : Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
+                        : Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent)
 
                     ColumnLayout {
                         id: txCol
@@ -598,7 +608,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.bodySmall
                                 font.weight: Font.DemiBold
-                                color: Commons.Color.popups.text
+                                color: root.ftInk
                                 renderType: Text.NativeRendering
                             }
 
@@ -609,7 +619,7 @@ Panel {
                                 textFormat: Text.PlainText
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                                color: root.service && root.service.canTranscribe ? Commons.Color.accent : Commons.Color.muted
+                                color: root.service && root.service.canTranscribe ? root.ftTeal : root.ftMuted
                                 renderType: Text.NativeRendering
                             }
                         }
@@ -625,9 +635,9 @@ Panel {
                                 opacity: (root.service && !root.service.transcribingBusy && (root.transcribing || (root.service.canRecord && root.service.canTranscribe))) ? 1.0 : 0.55
                                 color: root.transcribing
                                     ? Util.alpha(Commons.Color.urgent, 0.22)
-                                    : (txBtnMouse.containsMouse ? Style.hoverFill : Style.selectedFill)
+                                    : (txBtnMouse.containsMouse ? root.ftCard : Style.selectedFill)
                                 border.width: 1
-                                border.color: root.transcribing ? Commons.Color.urgent : Commons.Color.accent
+                                border.color: root.transcribing ? Commons.Color.urgent : root.ftTeal
 
                                 Text {
                                     anchors.centerIn: parent
@@ -637,7 +647,7 @@ Panel {
                                     textFormat: Text.PlainText
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.bodySmall
-                                    color: root.transcribing ? Commons.Color.urgent : Commons.Color.popups.text
+                                    color: root.transcribing ? Commons.Color.urgent : root.ftInk
                                     renderType: Text.NativeRendering
                                 }
 
@@ -655,9 +665,9 @@ Panel {
                                 implicitWidth: noteBtnText.implicitWidth + Style.space(14)
                                 implicitHeight: Style.space(26)
                                 radius: Math.max(Style.space(4), Style.cornerRadius)
-                                color: noteBtnMouse.containsMouse ? Style.hoverFill : Style.normalFill
+                                color: noteBtnMouse.containsMouse ? root.ftCard : root.ftCard
                                 border.width: 1
-                                border.color: Style.normalBorderFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
+                                border.color: Style.normalBorderFor(root.ftInk, root.ftTeal, Commons.Color.urgent)
 
                                 Text {
                                     id: noteBtnText
@@ -666,7 +676,7 @@ Panel {
                                     textFormat: Text.PlainText
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.bodySmall
-                                    color: Commons.Color.popups.text
+                                    color: root.ftInk
                                     renderType: Text.NativeRendering
                                 }
 
@@ -689,7 +699,7 @@ Panel {
                             wrapMode: Text.WordWrap
                             font.family: Style.font.family
                             font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                            color: Commons.Color.muted
+                            color: root.ftMuted
                             renderType: Text.NativeRendering
                         }
 
@@ -717,7 +727,7 @@ Panel {
                                 elide: Text.ElideMiddle
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
-                                color: Commons.Color.accent
+                                color: root.ftTeal
                                 renderType: Text.NativeRendering
                             }
 
@@ -727,7 +737,7 @@ Panel {
                                 font.family: Style.font.family
                                 font.pixelSize: Math.max(10, Style.font.bodySmall - 1)
                                 font.underline: true
-                                color: Commons.Color.accent
+                                color: root.ftTeal
                                 renderType: Text.NativeRendering
 
                                 MouseArea {
