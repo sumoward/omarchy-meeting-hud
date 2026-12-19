@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Ui
 import "MeetingLogic.js" as Logic
+import "." as Local
 
 // Headless singleton service for Cross-App Meeting HUD.
 // Owns Hyprland/PipeWire event-driven probing, call lifecycle & timer,
@@ -489,8 +490,14 @@ Item {
     }
 
     Component.onCompleted: {
+        Local.ServiceRegistry.service = service
         runProbeNow()
         queryDndStatus("")
         probeTranscription()
+    }
+
+    Component.onDestruction: {
+        if (Local.ServiceRegistry.service === service)
+            Local.ServiceRegistry.service = null
     }
 }

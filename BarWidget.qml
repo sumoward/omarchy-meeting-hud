@@ -5,6 +5,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "MeetingLogic.js" as Logic
+import "." as Local
 
 // Bar widget + expandable Meeting HUD panel for Omarchy Quattro (4.5 / 4.6+).
 // Supports horizontal and vertical bars, transparent bar foreground tokens,
@@ -39,9 +40,15 @@ Panel {
 
     function resolveService() {
         if (root.service) return
-        if (!bar || !bar.shell || typeof bar.shell.serviceFor !== "function") return
-        var svc = bar.shell.serviceFor("io.github.sumoward.meeting-hud")
-        if (svc) root.service = svc
+        if (bar && bar.shell && typeof bar.shell.serviceFor === "function") {
+            var svc = bar.shell.serviceFor("io.github.sumoward.meeting-hud")
+            if (svc) { root.service = svc; return }
+        }
+        // Fallback: serviceFor() can return null permanently on Omarchy 4.6.1
+        // (crmne/omastats#55); the service registers itself in a plugin-local
+        // singleton so the widget can still find it.
+        if (Local.ServiceRegistry.service)
+            root.service = Local.ServiceRegistry.service
     }
 
     Timer {
