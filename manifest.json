@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.sumoward.meeting-hud",
+  "id": "sumoward.meeting-hud",
   "name": "Meeting HUD",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Brian Ward",
   "license": "MIT",
   "description": "Cross-app meeting HUD with live call detection, mic/cam guard, auto-DND, and local transcription across Meet, Zoom, Slack, and Teams.",
